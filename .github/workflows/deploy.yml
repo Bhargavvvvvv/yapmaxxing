@@ -30,17 +30,29 @@ jobs:
       - name: Check JavaScript and stage the website
         run: |
           node --check feed.js
-          node --check words.js
-          mkdir -p "$RUNNER_TEMP/site"
-          git archive HEAD index.html style.css feed.js words.js assets | tar -xf - -C "$RUNNER_TEMP/site"
+          node --check functions/api/words.js
+          node scripts/stage.mjs
+
+      - name: Check deployment configuration
+        id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -n "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Deployment skipped. CLOUDFLARE_API_TOKEN is not configured."
+          fi
 
       - name: Install Wrangler
+        if: steps.credentials.outputs.ready == 'true'
         run: npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund wrangler@4.177.0
 
       - name: Publish to Cloudflare Pages
+        if: steps.credentials.outputs.ready == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" pages deploy "$RUNNER_TEMP/site" \
+          "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" pages deploy dist \
             --project-name yapmaxxing --branch main --commit-hash "$GITHUB_SHA"

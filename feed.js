@@ -5,12 +5,14 @@ const dialog = $('dialog');
 const main = $('main');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let index = 0;
-const scenes = words.map(() => 0);
+let words = [];
+let scenes = [];
+const resumeKey = 'yapmaxxing.currentWord';
 let saved = new Set();
 const storageKey = 'yapmaxxing.saved';
 try {
   const local = JSON.parse(localStorage.getItem(storageKey));
-  if (Array.isArray(local)) saved = new Set(local.filter(w => words.some(entry => entry.word === w)));
+  if (Array.isArray(local)) saved = new Set(local.filter(w => typeof w === "string"));
 } catch { /* Still allow saving for this session. */ }
 
 // Keep the system preference as the default. The preview link and the
@@ -156,6 +158,7 @@ function show(next, direction = 1, offset = 0, speed = 0) {
   if (next === index) return;
   beside();
   index = next;
+  try { localStorage.setItem(resumeKey, words[index].word); } catch {}
   draw();
   if (!slidesEnabled()) {
     // When spatial motion is reduced, keep the page change visible in place.
@@ -208,6 +211,19 @@ $('#shelf').onclick = () => {
     const button = document.createElement('button');
     const label = document.createElement('strong');
     label.textContent = word;
+    if (at < 0) {
+      // Keep old bookmarks visible if a word has been retired from the feed.
+      button.append(label, 'Archived word · Remove from saved');
+      button.onclick = () => {
+        saved.delete(word);
+        try { localStorage.setItem(storageKey, JSON.stringify([...saved])); } catch {}
+        button.remove();
+        drawSaved();
+        if (!saved.size) dialog.close();
+      };
+      list.append(button);
+      continue;
+    }
     button.append(label, words[at].meaning);
     button.onclick = () => { dialog.close(); show(at); };
     list.append(button);
@@ -222,7 +238,7 @@ dialog.onclick = e => {
 };
 
 window.addEventListener('keydown', e => {
-  if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!words.length || dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === ' ' && e.target.closest('button')) return;
   const next = ['ArrowDown','PageDown',' '].includes(e.key);
   if (!next && !['ArrowUp','PageUp'].includes(e.key)) return;
@@ -239,7 +255,7 @@ function allowScroll(direction) {
 // Let steady wheel turns continue through the feed without replaying that tail.
 let lastWheel = 0, lastTurn = -Infinity, lastDelta = 0, distance = 0;
 window.addEventListener('wheel', e => {
-  if (dialog.open || drag || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || allowScroll(e.deltaY)) return;
+  if (!words.length || dialog.open || drag || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || allowScroll(e.deltaY)) return;
   e.preventDefault();
   const now = performance.now();
   const delta = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? innerHeight : 1);
@@ -266,7 +282,7 @@ function cancelDrag() {
 }
 
 function startSwipe(e) {
-  if ((e.touches && e.touches.length !== 1) || dialog.open || main.style.touchAction === 'auto') {
+  if (!words.length || (e.touches && e.touches.length !== 1) || dialog.open || main.style.touchAction === 'auto') {
     cancelDrag();
     return;
   }
@@ -341,12 +357,43 @@ main.addEventListener('lostpointercapture', e => {
 });
 
 function adapt() {
+  if (!words.length) return;
   fitWord();
   const overflow = document.body.scrollHeight > innerHeight + 1;
   main.style.touchAction = overflow ? 'auto' : '';
 }
-draw();
-document.fonts.ready.then(adapt);
+async function loadFeed() {
+  const hint = $('#loadState span');
+  const retry = $('#retry');
+  retry.hidden = true;
+  hint.textContent = 'Loading words…';
+  try {
+    const response = await fetch('/api/words', {signal: AbortSignal.timeout(15000)});
+    if (!response.ok) throw new Error('Feed unavailable');
+    const entries = await response.json();
+    if (!Array.isArray(entries) || !entries.length || !entries.every(item =>
+      item.word && item.meaning && item.sound && item.type &&
+      Array.isArray(item.scenes) && item.scenes.length >= 2 &&
+      item.scenes.every(s => Array.isArray(s) && s.length === 3 && s.every(t => typeof t === 'string'))
+    )) throw new Error('Invalid vocabulary data');
+    words = entries;
+    scenes = words.map(() => 0);
+    try {
+      const current = localStorage.getItem(resumeKey);
+      index = Math.max(0, words.findIndex(entry => entry.word === current));
+    } catch {}
+    document.body.classList.remove('loading');
+    draw();
+    document.fonts.ready.then(adapt);
+  } catch {
+    words = [];
+    document.body.classList.add('loading');
+    hint.textContent = 'Couldn’t load the vocabulary. Please try again.';
+    retry.hidden = false;
+  }
+}
+$('#retry').onclick = loadFeed;
+loadFeed();
 window.addEventListener('resize', () => {
   drag = null;
   clearTrack();

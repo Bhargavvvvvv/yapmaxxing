@@ -2,9 +2,9 @@
 <p align="center"><em>Thou shalt yap better.</em></p>
 <p align="center"><a href="https://yapmaxxing.pages.dev/"><strong>Try Yapmaxxing →</strong></a></p>
 
-Learn everyday English through fictional text exchanges between Shakespeare and Queen Elizabeth I. Each word comes with a pronunciation guide, a plain-English definition, and two short scenes.
+Learn **1,000 advanced English words** through **2,000 short conversations** between Shakespeare and Elizabeth I. Each word has a plain-English meaning and a pronunciation guide with the stressed syllable in capitals.
 
-![Shakespeare and Elizabeth use “evasive” in a conversation about a broken TV](docs/preview.png)
+![Shakespeare and Elizabeth use “gregarious” to describe a solo traveler who made twelve friends](docs/preview.png)
 
 ## Explore the feed
 
@@ -12,12 +12,25 @@ Learn everyday English through fictional text exchanges between Shakespeare and 
 - Choose **Another scene** to see the same word in a different conversation.
 - Select **Save word** to keep a list in your browser. No account needed.
 
+## Where the words live
+
+A Cloudflare Pages Function reads the vocabulary from D1 and serves it at [`/api/words`](https://yapmaxxing.pages.dev/api/words). The feed loads once so swipes work without waiting on the network. Bookmarks and reading position stay in the browser.
+
+Edit the vocabulary in D1 using the [schema](db/schema.sql). Cached changes can take up to 15 minutes to appear. Run `node scripts/vocabulary.mjs` to validate the public feed.
+
 ## Run locally
 
-Open [index.html](index.html) in a browser. The site uses plain HTML, CSS, and JavaScript with no build step.
+With Node.js 24, run these commands from the repository root. They copy the public feed into a local D1 database.
 
-To add a word, copy an entry in [words.js](words.js) and wrap the target word in `*asterisks*` in each scene.
+```sh
+node scripts/stage.mjs
+node scripts/vocabulary.mjs --local-seed
+npx wrangler@4.177.0 d1 execute yapmaxxing-vocabulary --local --file .wrangler/local-seed.sql
+npx wrangler@4.177.0 pages dev dist --d1 DB=f7c7d400-73d3-41ed-9563-9b6eb437ae46
+```
 
 ## Credits
+
+Vocabulary selection used [wordfreq](https://github.com/rspeer/wordfreq) for frequency screening. Pronunciation guides were adapted from the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) ([license](assets/cmudict-LICENSE.txt)) and supplemented with manual respellings.
 
 Public-domain engravings of [Shakespeare](https://commons.wikimedia.org/wiki/File:Britannica_Shakespeare_Droeshout_Engraving.jpg) and [Elizabeth I](https://commons.wikimedia.org/wiki/File:ElizabethIEngraving1675.jpg) via Wikimedia Commons. Fonts are [Fraunces](assets/fraunces-LICENSE.txt) and [DM Sans](assets/dmsans-LICENSE.txt).

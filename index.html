@@ -9,11 +9,11 @@
   <link rel="icon" href="assets/quotes.svg">
   <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fraunces.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=3">
-  <script defer src="words.js"></script>
-  <script defer src="feed.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="preload" href="/api/words" as="fetch" crossorigin>
+  <script defer src="feed.js?v=4"></script>
 </head>
-<body>
+<body class="loading">
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5.5 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 16.8 5.5 21Z"/></symbol>
     <symbol id="again" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 15.4-4.1L21 9m0-5v5h-5m5 5a9 9 0 0 1-15.4 4.1L3 15m0 5v-5h5"/></symbol>
@@ -29,6 +29,10 @@
     <button id="shelf" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#books"/></svg>Saved<span id="count"></span></button>
   </header>
   <main aria-label="Vocabulary feed" tabindex="-1">
+    <div id="loadState" role="status">
+      <span>Loading words…</span>
+      <button id="retry" hidden>Try again</button>
+    </div>
     <div class="track">
       <article>
         <div class="entry" aria-live="polite" aria-atomic="true">

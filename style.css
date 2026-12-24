@@ -159,3 +159,8 @@ h2{font:600 1.8rem Fraunces,serif;letter-spacing:-.03em}
   .entry{padding-right:10px}
   .meaning{font-size:.94rem}
 }
+
+.loading .track,.loading nav,.loading footer,body:not(.loading) #loadState,#retry[hidden]{display:none}
+.loading #shelf{visibility:hidden}
+#loadState{text-align:center;color:var(--soft);font-size:1.1rem}
+#retry{display:flex;margin:14px auto 0;border-radius:32px;padding:0 20px;background:var(--ink);color:var(--paper)}
