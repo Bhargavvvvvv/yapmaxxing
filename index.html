@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf8f2">
+  <title>Yapmaxxing — Thou shalt yap better.</title>
+  <meta name="description" content="Learn a word in three lines of banter. Swipe for the next conversation.">
+  <link rel="icon" href="assets/quotes.svg">
+  <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fraunces.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="words.js"></script>
+  <script defer src="feed.js?v=3"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5.5 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 16.8 5.5 21Z"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 15.4-4.1L21 9m0-5v5h-5m5 5a9 9 0 0 1-15.4 4.1L3 15m0 5v-5h5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="books" viewBox="0 0 24 24"><path d="M4 4v16m5-16v16m5-15 5 15M4 8h5M4 17h5"/></symbol>
+  </svg>
+  <header>
+    <div class="brand">
+      <img src="assets/quotes.svg" alt="" width="44" height="44">
+      <div>Yapmaxxing<span>Thou shalt yap better.</span></div>
+    </div>
+    <button id="shelf" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#books"/></svg>Saved<span id="count"></span></button>
+  </header>
+  <main aria-label="Vocabulary feed" tabindex="-1">
+    <div class="track">
+      <article>
+        <div class="entry" aria-live="polite" aria-atomic="true">
+          <h1></h1>
+          <div class="sound"><span class="pronunciation"></span><i aria-hidden="true"></i><span class="type"></span></div>
+          <p class="meaning"></p>
+        </div>
+        <div class="chat" aria-label="Example conversation" role="group" aria-live="polite" aria-atomic="true"></div>
+        <div class="actions">
+          <button id="againBtn"><svg aria-hidden="true"><use href="#again"/></svg>Another scene</button>
+          <button id="save" class="save" aria-pressed="false"><svg aria-hidden="true"><use href="#bookmark"/></svg><span>Save word</span></button>
+        </div>
+      </article>
+    </div>
+    <nav aria-label="Change word">
+      <button id="previous" title="Previous word" aria-label="Previous word"><svg aria-hidden="true"><use href="#down"/></svg></button>
+      <button id="next" title="Next word" aria-label="Next word"><svg aria-hidden="true"><use href="#down"/></svg></button>
+    </nav>
+  </main>
+  <footer>
+    <button id="advance"><svg aria-hidden="true"><use href="#down"/></svg><span class="touch">Swipe up</span><span class="mouse">Scroll</span> for the next word</button>
+    <button id="motion" hidden aria-pressed="false">Enable slides</button>
+  </footer>
+  <dialog aria-labelledby="savedTitle">
+    <div class="dialogHeader"><h2 id="savedTitle">Saved words</h2><button id="dismiss" aria-label="Close saved words"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <div id="list"></div>
+  </dialog>
+  <div role="status" id="status"></div>
+</body>
+</html>
