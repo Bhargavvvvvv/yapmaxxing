@@ -1,37 +1,55 @@
-<h1 align="center">Yapmaxxing</h1>
+<h1 align="center"><img src="assets/quotes.svg" width="32" alt=""> Yapmaxxing</h1>
 <p align="center"><em>Thou shalt yap better.</em></p>
-<p align="center"><a href="https://yapmaxxing.pages.dev/"><strong>Try Yapmaxxing →</strong></a></p>
 
-Learn **1,000 advanced English words** through **2,000 short conversations** between Shakespeare and Elizabeth I. Each word has a plain-English meaning and a pronunciation guide with the stressed syllable in capitals.
+<p align="center">
+  Learn <strong>1,000 advanced English words</strong> through <strong>2,000 three-line chats</strong><br>
+  between Shakespeare and Queen Elizabeth I.
+</p>
 
-![Shakespeare and Elizabeth use “gregarious” to describe a solo traveler who made twelve friends](docs/preview.png)
+<p align="center"><strong><a href="https://yapmaxxing.pages.dev/">Start swiping →</a></strong></p>
 
-## Explore the feed
+<p align="center">
+  <a href="https://yapmaxxing.pages.dev/">
+    <img src="docs/preview.png" width="680" alt="Shakespeare calls Elizabeth gregarious after she returns from a solo trip with twelve new friends.">
+  </a>
+</p>
 
-- Swipe up, scroll down, or press **↓** for the next word. Reverse to go back.
-- Each browser shuffles the full collection. Finish all 1,000 words to start a new shuffle. Going back or reviewing a bookmark lets you revisit words deliberately.
-- Choose **Another scene** to see the same word in a different conversation.
-- Select **Save word** to keep a list in your browser. No account needed.
+## One word per swipe
 
-## Where the words live
+Each card shows what a word means, how to say it and when to use it. Stress the syllable in capitals, as in grih-**GAIR**-ee-uhs.
 
-A Cloudflare Pages Function reads the vocabulary from D1 and serves it at [`/api/words`](https://yapmaxxing.pages.dev/api/words). One request loads the full collection when the page opens. Swipes use the loaded words without any extra requests. The browser keeps the shuffled order, position and bookmarks in local storage. Clearing site data resets them.
+- **Swipe up**, scroll down or press **↓** for the next word. Reverse to go back.
+- **Another scene** shows the same word in a different conversation.
+- **Save word** adds it to your personal list. No account needed.
 
-Edit the vocabulary in D1 using the [schema](db/schema.sql). Cached changes can take up to 15 minutes to appear. Run `node scripts/vocabulary.mjs` to validate the public feed.
+Each shuffle covers all 1,000 words without repeats. Your browser saves your place and bookmarks between visits.
 
-## Run locally
+## Under the hood
 
-With Node.js 24, run these commands from the repository root. They copy the public feed into a local D1 database.
+One request to [`/api/words`](https://yapmaxxing.pages.dev/api/words) loads the full collection. Swipes are local. A Cloudflare Pages Function reads the [vocabulary table](db/schema.sql) in D1 and caches the result for up to 15 minutes.
+
+<details>
+<summary><strong>Run locally</strong></summary>
+
+Use Node.js 24. From the repository root, copy the live vocabulary into local D1 and start the site.
 
 ```sh
 node scripts/stage.mjs
 node scripts/vocabulary.mjs --local-seed
 npx wrangler@4.177.0 d1 execute yapmaxxing-vocabulary --local --file .wrangler/local-seed.sql
-npx wrangler@4.177.0 pages dev dist --d1 DB=f7c7d400-73d3-41ed-9563-9b6eb437ae46
+npx wrangler@4.177.0 pages dev dist
 ```
 
-## Credits
+Open the URL Wrangler prints. Run `node --test` to check the shuffle and `node scripts/vocabulary.mjs` to validate the live feed.
 
-Vocabulary selection used [wordfreq](https://github.com/rspeer/wordfreq) for frequency screening. Pronunciation guides were adapted from the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) ([license](assets/cmudict-LICENSE.txt)) and supplemented with manual respellings.
+</details>
 
-Public-domain engravings of [Shakespeare](https://commons.wikimedia.org/wiki/File:Britannica_Shakespeare_Droeshout_Engraving.jpg) and [Elizabeth I](https://commons.wikimedia.org/wiki/File:ElizabethIEngraving1675.jpg) via Wikimedia Commons. Fonts are [Fraunces](assets/fraunces-LICENSE.txt) and [DM Sans](assets/dmsans-LICENSE.txt).
+<details>
+<summary><strong>Credits</strong></summary>
+
+- Word frequency data from [wordfreq](https://github.com/rspeer/wordfreq).
+- Pronunciation guides adapted from the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) with manual adjustments ([license](assets/cmudict-LICENSE.txt)).
+- Public-domain engravings of [Shakespeare](https://commons.wikimedia.org/wiki/File:Britannica_Shakespeare_Droeshout_Engraving.jpg) and [Elizabeth I](https://commons.wikimedia.org/wiki/File:ElizabethIEngraving1675.jpg) via Wikimedia Commons.
+- Typefaces include [Fraunces](assets/fraunces-LICENSE.txt) and [DM Sans](assets/dmsans-LICENSE.txt).
+
+</details>
