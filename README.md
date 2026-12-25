@@ -9,12 +9,13 @@ Learn **1,000 advanced English words** through **2,000 short conversations** bet
 ## Explore the feed
 
 - Swipe up, scroll down, or press **↓** for the next word. Reverse to go back.
+- Each browser shuffles the full collection. Finish all 1,000 words to start a new shuffle. Going back or reviewing a bookmark lets you revisit words deliberately.
 - Choose **Another scene** to see the same word in a different conversation.
 - Select **Save word** to keep a list in your browser. No account needed.
 
 ## Where the words live
 
-A Cloudflare Pages Function reads the vocabulary from D1 and serves it at [`/api/words`](https://yapmaxxing.pages.dev/api/words). The feed loads once so swipes work without waiting on the network. Bookmarks and reading position stay in the browser.
+A Cloudflare Pages Function reads the vocabulary from D1 and serves it at [`/api/words`](https://yapmaxxing.pages.dev/api/words). One request loads the full collection when the page opens. Swipes use the loaded words without any extra requests. The browser keeps the shuffled order, position and bookmarks in local storage. Clearing site data resets them.
 
 Edit the vocabulary in D1 using the [schema](db/schema.sql). Cached changes can take up to 15 minutes to appear. Run `node scripts/vocabulary.mjs` to validate the public feed.
 

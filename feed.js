@@ -1,3 +1,5 @@
+import { createDeck } from './deck.js';
+
 const $ = selector => document.querySelector(selector);
 const track = $('.track');
 const article = $('article');
@@ -7,7 +9,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let index = 0;
 let words = [];
 let scenes = [];
-const resumeKey = 'yapmaxxing.currentWord';
+let deck;
 let saved = new Set();
 const storageKey = 'yapmaxxing.saved';
 try {
@@ -86,8 +88,10 @@ function draw(card = article, at = index) {
   card.querySelector('.meaning').textContent = meaning;
   drawChat(card, at);
   drawSaved(card, at);
-  if (card === article) adapt();
-  else fitWord(card);
+  if (card === article) {
+    $('#previous').disabled = destination(-1) === undefined;
+    adapt();
+  } else fitWord(card);
 }
 
 function fitWord(card = article) {
@@ -106,7 +110,6 @@ function fitWord(card = article) {
 
 // Only the current article is interactive. A temporary neighbor shares its
 // track, so the gap between the two words stays constant throughout a swipe.
-const wrap = n => (n + words.length) % words.length;
 const translate = y => 'translate3d(0,' + y + 'px,0)';
 let neighbor, animation, incomingFade, drag;
 function clearTrack() {
@@ -154,11 +157,9 @@ function settle(from, duration, easing) {
 function show(next, direction = 1, offset = 0, speed = 0) {
   drag = null;
   clearTrack();
-  next = wrap(next);
-  if (next === index) return;
+  if (next === undefined || next === index) return;
   beside();
   index = next;
-  try { localStorage.setItem(resumeKey, words[index].word); } catch {}
   draw();
   if (!slidesEnabled()) {
     // When spatial motion is reduced, keep the page change visible in place.
@@ -179,7 +180,15 @@ function show(next, direction = 1, offset = 0, speed = 0) {
     settle(remaining, duration, curve);
   }
 }
-function step(n) { show(index + n, n); }
+// A bookmark is a temporary review. It never jumps the queue past unseen words.
+function destination(direction, commit = false) {
+  if (index !== deck.peek() && direction < 0) return deck.peek();
+  return commit ? deck.move(direction) : deck.peek(direction);
+}
+
+function step(direction, offset = 0, speed = 0) {
+  show(destination(direction, true), direction, offset, speed);
+}
 $('#next').onclick = $('#advance').onclick = () => step(1);
 $('#previous').onclick = () => step(-1);
 $('#againBtn').onclick = () => {
@@ -225,7 +234,11 @@ $('#shelf').onclick = () => {
       continue;
     }
     button.append(label, words[at].meaning);
-    button.onclick = () => { dialog.close(); show(at); };
+    button.onclick = () => {
+      dialog.close();
+      if (at === deck.peek(1)) step(1);
+      else show(at);
+    };
     list.append(button);
   }
   dialog.showModal();
@@ -307,7 +320,12 @@ function moveSwipe(e) {
       clearTrack();
       const direction = -Math.sign(offset);
       if (direction) {
-        beside(wrap(index + direction));
+        const next = destination(direction);
+        if (next === undefined || next === index) {
+          drag.offset = 0;
+          return;
+        }
+        beside(next);
         drag.stride = positionNeighbor(direction);
       }
     }
@@ -327,7 +345,7 @@ function endSwipe(e) {
   if (distance > 5 && e.cancelable) e.preventDefault();
   if (!reversed && (flick || distance >= Math.min(100, stride * .16))) {
     const direction = -Math.sign(offset);
-    show(index + direction, direction, offset, Math.abs(recentSpeed));
+    step(direction, offset, Math.abs(recentSpeed));
   } else cancelDrag();
 }
 
@@ -378,10 +396,10 @@ async function loadFeed() {
     )) throw new Error('Invalid vocabulary data');
     words = entries;
     scenes = words.map(() => 0);
-    try {
-      const current = localStorage.getItem(resumeKey);
-      index = Math.max(0, words.findIndex(entry => entry.word === current));
-    } catch {}
+    let storage;
+    try { storage = localStorage; } catch {}
+    deck = createDeck(words, storage);
+    index = deck.peek();
     document.body.classList.remove('loading');
     draw();
     document.fonts.ready.then(adapt);

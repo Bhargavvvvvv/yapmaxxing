@@ -29,6 +29,7 @@ jobs:
 
       - name: Check JavaScript and stage the website
         run: |
+          node --test
           node --check feed.js
           node --check functions/api/words.js
           node scripts/stage.mjs
