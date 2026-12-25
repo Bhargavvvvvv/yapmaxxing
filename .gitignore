@@ -1,5 +1,5 @@
 /dist/
-/.wrangler/
+.wrangler/
 /.dev.vars*
 /.env*
 .DS_Store

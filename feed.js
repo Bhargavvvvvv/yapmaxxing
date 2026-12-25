@@ -387,6 +387,11 @@ async function loadFeed() {
   hint.textContent = 'Loading words…';
   try {
     const response = await fetch('/api/words', {signal: AbortSignal.timeout(15000)});
+    if (response.status === 429) {
+      hint.textContent = 'Too many requests. Try again in a minute.';
+      retry.hidden = false;
+      return;
+    }
     if (!response.ok) throw new Error('Feed unavailable');
     const entries = await response.json();
     if (!Array.isArray(entries) || !entries.length || !entries.every(item =>

@@ -37,10 +37,23 @@ Use Node.js 24. From the repository root, copy the live vocabulary into local D1
 node scripts/stage.mjs
 node scripts/vocabulary.mjs --local-seed
 npx wrangler@4.177.0 d1 execute yapmaxxing-vocabulary --local --file .wrangler/local-seed.sql
-npx wrangler@4.177.0 pages dev dist
+npx wrangler@4.177.0 pages dev dist -c wrangler.jsonc -c limiter/wrangler.jsonc
 ```
 
-Open the URL Wrangler prints. Run `node --test` to check the shuffle and `node scripts/vocabulary.mjs` to validate the live feed.
+Open the URL Wrangler prints. Run `node --test` to check the shuffle and API policies, and `node scripts/vocabulary.mjs` to validate the live feed.
+
+</details>
+
+<details>
+<summary><strong>API rate limiting</strong></summary>
+
+A [private Worker](limiter/wrangler.jsonc) checks each vocabulary request before the cache or D1. The limit is approximately 60 reads per minute per IP at each Cloudflare location. A 429 response asks the browser to retry after 60 seconds.
+
+Deploy the Worker before the first Pages deployment and whenever the limiter changes. Pages connects to it through the `LIMITER` service binding.
+
+```sh
+npx wrangler@4.177.0 deploy -c limiter/wrangler.jsonc
+```
 
 </details>
 

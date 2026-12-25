@@ -24,8 +24,20 @@ export async function onRequest({ env, request, waitUntil }) {
   // This is a public snapshot. Never include request headers, cookies or
   // query parameters in the database query, cache key or cached body.
   const key = new Request(new URL('/api/words', request.url));
-  const cache = caches.default;
   try {
+    // Limit cached and uncached reads alike. Never trust a client-supplied
+    // forwarding header or pass the external request to the service.
+    const visitor = request.headers.get('CF-Connecting-IP');
+    if (!visitor) throw new Error('Missing edge address');
+    const decision = await env.LIMITER.fetch('https://limiter.internal/check', {
+      headers: { 'X-Visitor-IP': visitor }
+    });
+    if (decision.status === 429) {
+      return errorResponse(request, 429, 'Too many requests', { 'Retry-After': '60' });
+    }
+    if (decision.status !== 204) throw new Error('Limiter unavailable');
+
+    const cache = caches.default;
     let snapshot = await cache.match(key);
     if (!snapshot) {
       const { results } = await env.DB.prepare(
@@ -43,6 +55,7 @@ export async function onRequest({ env, request, waitUntil }) {
       headers: snapshot.headers
     });
     for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+    response.headers.set('X-RateLimit-Limit', '60');
     return response;
   } catch {
     console.error('Vocabulary fetch failed');

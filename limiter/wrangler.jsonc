@@ -1,0 +1,14 @@
+{
+  "name": "yapmaxxing-api-limits",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "ratelimits": [
+    {
+      "name": "VOCABULARY",
+      "namespace_id": "983640217",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ]
+}

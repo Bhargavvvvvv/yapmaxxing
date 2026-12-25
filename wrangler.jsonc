@@ -2,6 +2,9 @@
   "name": "yapmaxxing",
   "compatibility_date": "2026-12-01",
   "pages_build_output_dir": "./dist",
+  "services": [
+    { "binding": "LIMITER", "service": "yapmaxxing-api-limits" }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

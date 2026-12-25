@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import limiter from '../limiter/index.js';
 import { onRequest } from '../functions/api/words.js';
 
 test('static policy allows local assets and denies framing and inline scripts', async () => {
@@ -38,8 +39,22 @@ test('the public feed uses one shared snapshot and only accepts GET and HEAD', a
     }
   };
   const url = 'https://example.test/api/words';
+  let allowed = true;
+  const checks = [];
+  const LIMITER = {
+    fetch: (target, options) => limiter.fetch(new Request(target, options), {
+      VOCABULARY: { limit: async ({ key }) => {
+        checks.push(key);
+        return { success: allowed };
+      } }
+    })
+  };
   const call = (method, query = '') => onRequest({
-    env: { DB }, request: new Request(url + query, { method }), waitUntil() {}
+    env: { DB, LIMITER },
+    request: new Request(url + query, { method, headers: {
+      'CF-Connecting-IP': '192.0.2.1', 'X-Visitor-IP': '192.0.2.2'
+    } }),
+    waitUntil() {}
   });
 
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
@@ -50,6 +65,7 @@ test('the public feed uses one shared snapshot and only accepts GET and HEAD', a
     assert.equal(response.headers.get('cache-control'), 'no-store');
   }
   assert.equal(queries, 0);
+  assert.equal(checks.length, 0);
   for (const method of ['GET', 'HEAD', 'GET']) {
     const response = await call(method, '?view=' + method);
     checkHeaders(response);
@@ -59,6 +75,18 @@ test('the public feed uses one shared snapshot and only accepts GET and HEAD', a
   }
   assert.equal(queries, 1);
   assert.deepEqual([...store.keys()], [url]);
+  assert.deepEqual(checks, Array(3).fill('192.0.2.1'));
+  allowed = false;
+  for (const method of ['GET', 'HEAD']) {
+    const response = await call(method);
+    checkHeaders(response);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get('retry-after'), '60');
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    if (method === 'HEAD') assert.equal(response.body, null);
+  }
+  assert.equal(queries, 1);
+  allowed = true;
 
   store.clear();
   assert.equal((await call('HEAD')).body, null);
@@ -67,6 +95,10 @@ test('the public feed uses one shared snapshot and only accepts GET and HEAD', a
 
   store.clear();
   t.mock.method(console, 'error', () => {});
+  LIMITER.fetch = async () => { throw new Error('service failure'); };
+  assert.equal((await call('GET')).status, 503);
+  assert.equal(queries, 2);
+  LIMITER.fetch = async () => new Response(null, { status: 204 });
   DB.prepare = () => { throw new Error('test database detail'); };
   const failure = await call('GET');
   checkHeaders(failure);
