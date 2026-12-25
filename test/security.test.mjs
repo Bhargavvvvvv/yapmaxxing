@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { onRequest } from '../functions/api/words.js';
+
+test('static policy allows local assets and denies framing and inline scripts', async () => {
+  const rules = await readFile(new URL('../_headers', import.meta.url), 'utf8');
+  assert.match(rules, /^\/\*\n/);
+  const csp = rules.match(/Content-Security-Policy: (.+)/)[1].split('; ');
+  for (const directive of ["default-src 'none'", "script-src 'self'", "style-src 'self'",
+    "connect-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'"]) {
+    assert.ok(csp.includes(directive), directive);
+  }
+  assert.match(rules, /X-Content-Type-Options: nosniff/);
+});
+
+function checkHeaders(response) {
+  assert.match(response.headers.get('content-type'), /^application\/json/);
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
+  assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(response.headers.has('access-control-allow-origin'), false);
+}
+
+test('the public feed uses one shared snapshot and only accepts GET and HEAD', async t => {
+  const store = new Map();
+  globalThis.caches = { default: {
+    match: key => store.get(key.url)?.clone(),
+    put: async (key, response) => store.set(key.url, response)
+  } };
+  t.after(() => { delete globalThis.caches; });
+  let queries = 0;
+  const DB = {
+    prepare(sql) {
+      assert.equal(sql, 'SELECT word, sound, type, meaning, scenes FROM vocabulary ORDER BY id');
+      queries++;
+      return { all: async () => ({ results: [{ word: 'Example', scenes: '[]' }] }) };
+    }
+  };
+  const url = 'https://example.test/api/words';
+  const call = (method, query = '') => onRequest({
+    env: { DB }, request: new Request(url + query, { method }), waitUntil() {}
+  });
+
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
+    const response = await call(method);
+    checkHeaders(response);
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), 'GET, HEAD');
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal(queries, 0);
+  for (const method of ['GET', 'HEAD', 'GET']) {
+    const response = await call(method, '?view=' + method);
+    checkHeaders(response);
+    assert.equal(response.status, 200);
+    if (method === 'HEAD') assert.equal(response.body, null);
+    else assert.deepEqual(await response.json(), [{ word: 'Example', scenes: [] }]);
+  }
+  assert.equal(queries, 1);
+  assert.deepEqual([...store.keys()], [url]);
+
+  store.clear();
+  assert.equal((await call('HEAD')).body, null);
+  assert.deepEqual(await (await call('GET')).json(), [{ word: 'Example', scenes: [] }]);
+  assert.equal(queries, 2);
+
+  store.clear();
+  t.mock.method(console, 'error', () => {});
+  DB.prepare = () => { throw new Error('test database detail'); };
+  const failure = await call('GET');
+  checkHeaders(failure);
+  assert.equal(failure.status, 503);
+  assert.equal(failure.headers.get('cache-control'), 'no-store');
+  assert.doesNotMatch(await failure.text(), /test database detail/);
+  assert.equal(store.size, 0);
+});
