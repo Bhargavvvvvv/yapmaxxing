@@ -39,7 +39,16 @@ export function createDeck(entries, storage) {
     if (i < cursor) position++;
     round.push(name);
   }
-  round.push(...shuffle([...remaining]));
+  if (remaining.size && order.length) {
+    // Keep the current card and history. Introduce a new word next, then
+    // shuffle the other additions into the rest of this round.
+    const unread = round.splice(Math.max(0, position + 1));
+    const additions = [...remaining];
+    const next = Math.floor(Math.random() * additions.length);
+    round.push(additions.splice(next, 1)[0], ...shuffle([...unread, ...additions]));
+  } else {
+    round.push(...shuffle([...remaining]));
+  }
   position = Math.min(position, round.length - 1);
   let upcoming;
 

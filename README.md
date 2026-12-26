@@ -2,7 +2,7 @@
 <p align="center"><em>Thou shalt yap better.</em></p>
 
 <p align="center">
-  Learn <strong>1,000 advanced English words</strong> through <strong>2,000 three-line chats</strong><br>
+  Learn <strong>2,000 advanced English words</strong> through <strong>4,000 three-line chats</strong><br>
   between Shakespeare and Queen Elizabeth I.
 </p>
 
@@ -22,7 +22,7 @@ Each card shows what a word means, how to say it and when to use it. Stress the 
 - **Another scene** shows the same word in a different conversation.
 - **Save word** adds it to your personal list. No account needed.
 
-Each shuffle covers all 1,000 words without repeats. Your browser saves your place and bookmarks between visits.
+Each shuffle covers the full collection without repeats. Your browser saves your place and bookmarks between visits.
 
 ## Under the hood
 

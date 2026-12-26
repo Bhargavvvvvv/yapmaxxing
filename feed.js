@@ -1,4 +1,4 @@
-import { createDeck } from './deck.js';
+import { createDeck } from './deck.js?v=2';
 
 const $ = selector => document.querySelector(selector);
 const track = $('.track');

@@ -6,7 +6,7 @@ const base = process.env.SITE_URL || 'https://yapmaxxing.pages.dev';
 const response = await fetch(new URL('/api/words', base));
 assert.equal(response.status, 200);
 const entries = await response.json();
-assert.ok(Array.isArray(entries) && entries.length >= 1000);
+assert.ok(Array.isArray(entries) && entries.length >= 2000);
 const names = new Set();
 const scenes = new Set();
 for (const item of entries) {
