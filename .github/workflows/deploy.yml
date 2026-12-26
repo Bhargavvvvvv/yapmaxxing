@@ -54,3 +54,12 @@ jobs:
         run: |
           "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" pages deploy dist \
             --project-name yapmaxxing --branch main --commit-hash "$GITHUB_SHA"
+
+      - name: Confirm the pushed commit is in production
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/verify-deployment.mjs
+
+      - name: Check the live vocabulary feed
+        run: node scripts/vocabulary.mjs
